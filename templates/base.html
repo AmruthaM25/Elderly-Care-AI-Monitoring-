@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Agentic AI - Elderly Care Monitoring{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏠</text></svg>">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@2.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- Three.js for 3D animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="ai-avatar">
+                <div class="avatar-orb"></div>
+                <div class="avatar-pulse"></div>
+            </div>
+            <h2>Initializing AI Assistant...</h2>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">🏠</div>
+                <h1>ElderCare AI</h1>
+            </div>
+            <div class="ai-status">
+                <div class="status-indicator active" id="aiStatus"></div>
+                <span>AI Active</span>
+            </div>
+        </div>
+        
+        <div class="nav-menu">
+            <a href="{{ url_for('main.dashboard') }}" class="nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('main.daily_log') }}" class="nav-item {% if request.endpoint == 'main.daily_log' %}active{% endif %}">
+                <i class="fas fa-calendar-day"></i>
+                <span>Daily Log</span>
+            </a>
+            <a href="{{ url_for('main.ai_recommendations') }}" class="nav-item {% if request.endpoint == 'main.ai_recommendations' %}active{% endif %}">
+                <i class="fas fa-robot"></i>
+                <span>AI Recommendations</span>
+            </a>
+            <a href="{{ url_for('main.doctor_details') }}" class="nav-item {% if request.endpoint == 'main.doctor_details' %}active{% endif %}">
+                <i class="fas fa-user-md"></i>
+                <span>Healthcare</span>
+            </a>
+            <a href="{{ url_for('main.reminders') }}" class="nav-item {% if request.endpoint == 'main.reminders' %}active{% endif %}">
+                <i class="fas fa-bell"></i>
+                <span>Reminders</span>
+            </a>
+            <a href="{{ url_for('main.emergency') }}" class="nav-item {% if request.endpoint == 'main.emergency' %}active{% endif %}">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Emergency</span>
+            </a>
+            <a href="{{ url_for('main.profile') }}" class="nav-item {% if request.endpoint == 'main.profile' %}active{% endif %}">
+                <i class="fas fa-user"></i>
+                <span>Profile</span>
+            </a>
+        </div>
+        
+        <!-- Voice Assistant Toggle -->
+        <div class="voice-assistant">
+            <button id="voiceToggle" class="voice-btn">
+                <i class="fas fa-microphone"></i>
+                <span>Voice Assistant</span>
+                <div class="voice-indicator"></div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="breadcrumb">
+                <i class="fas fa-{% block page_icon %}home{% endblock %}"></i>
+                <span>{% block page_title %}Dashboard{% endblock %}</span>
+            </div>
+            
+            <div class="top-bar-actions">
+                <!-- Emergency Panic Button -->
+                <button id="panicButton" class="panic-btn">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>Emergency</span>
+                </button>
+                
+                <!-- User Info -->
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ user.name if user else 'User' }}</span>
+                        <span class="user-status">Monitored</span>
+                    </div>
+                </div>
+                
+                <!-- Current Time -->
+                <div class="current-time" id="currentTime">
+                    <div class="time-display">--:--</div>
+                    <div class="date-display">Loading...</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <div class="page-content">
+            {% block content %}{% endblock %}
+        </div>
+        
+        <!-- Floating Action Button -->
+        <button id="fabButton" class="fab">
+            <i class="fas fa-plus"></i>
+        </button>
+        
+        <!-- FAB Menu -->
+        <div id="fabMenu" class="fab-menu">
+            <button class="fab-item" onclick="addReminder()">
+                <i class="fas fa-bell"></i>
+                <span>Add Reminder</span>
+            </button>
+            <button class="fab-item" onclick="recordHealth()">
+                <i class="fas fa-heart"></i>
+                <span>Log Health</span>
+            </button>
+            <button class="fab-item" onclick="startVoiceChat()">
+                <i class="fas fa-microphone"></i>
+                <span>Voice Chat</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Voice Chat Interface -->
+    <div id="voiceChatModal" class="modal">
+        <div class="modal-content voice-chat">
+            <div class="voice-chat-header">
+                <h3>AI Voice Assistant</h3>
+                <button class="close-btn" onclick="closeVoiceChat()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="voice-chat-body">
+                <div class="ai-avatar-large">
+                    <div class="avatar-orb-large"></div>
+                    <div class="voice-waves">
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                        <div class="wave"></div>
+                    </div>
+                </div>
+                <div class="conversation-area">
+                    <div id="conversationLog" class="conversation-log">
+                        <div class="ai-message">
+                            Hello! I'm your AI assistant. How can I help you today?
+                        </div>
+                    </div>
+                    <div class="voice-controls">
+                        <button id="voiceListenBtn" class="voice-listen-btn">
+                            <i class="fas fa-microphone"></i>
+                            <span>Tap to Speak</span>
+                        </button>
+                        <div class="voice-status">Ready to listen...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System -->
+    <div id="notificationContainer" class="notification-container"></div>
+
+    <!-- 3D Background Canvas -->
+    <canvas id="backgroundCanvas" class="background-canvas"></canvas>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    
+    {% block scripts %}{% endblock %}
+
+    <!-- Initialize Application -->
+    <script>
+        // Initialize the application when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide loading screen after initialization
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('fade-out');
+                setTimeout(() => {
+                    document.getElementById('loadingScreen').style.display = 'none';
+                }, 500);
+            }, 2000);
+            
+            // Initialize background animation
+            initBackground();
+            
+            // Start real-time updates
+            startRealtimeUpdates();
+            
+            // Initialize voice assistant
+            initVoiceAssistant();
+            
+            console.log('🏠 Elderly Care AI System Initialized');
+        });
+    </script>
+</body>
+</html>

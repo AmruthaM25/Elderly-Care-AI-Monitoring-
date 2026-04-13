@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Complete Your Profile - Elderly Care AI{% endblock %}
+
+{% block content %}
+<div class="profile-setup">
+    <div class="profile-header">
+        <h1>Complete Your Profile</h1>
+        <p>Help us personalize your care experience by providing some basic information</p>
+        <div class="progress-indicator">
+            <div class="progress-bar">
+                <div class="progress" style="width: 0%"></div>
+            </div>
+            <span class="progress-text">0% Complete</span>
+        </div>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% elif category == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    
+    <form class="profile-form" method="POST" action="{{ url_for('main.profile_setup') }}">
+        <!-- Personal Information -->
+        <div class="form-section active" data-section="1">
+            <div class="section-header">
+                <h2><i class="fas fa-user"></i> Personal Information</h2>
+                <p>Basic details about yourself</p>
+            </div>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <div class="input-container">
+                        <i class="fas fa-phone"></i>
+                        <input type="tel" id="phone" name="phone" value="{{ user.phone or '' }}" placeholder="+1 (555) 123-4567">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <div class="input-container">
+                        <i class="fas fa-birthday-cake"></i>
+                        <input type="number" id="age" name="age" min="1" max="120" value="{{ user.age or '' }}" placeholder="65">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <div class="input-container">
+                        <i class="fas fa-user-friends"></i>
+                        <select id="gender" name="gender">
+                            <option value="">Select Gender</option>
+                            <option value="male" {{ 'selected' if user.gender == 'male' }}>Male</option>
+                            <option value="female" {{ 'selected' if user.gender == 'female' }}>Female</option>
+                            <option value="other" {{ 'selected' if user.gender == 'other' }}>Other</option>
+                            <option value="prefer_not_to_say" {{ 'selected' if user.gender == 'prefer_not_to_say' }}>Prefer not to say</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="address">Address</label>
+                <div class="input-container">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <textarea id="address" name="address" rows="3" placeholder="Street address, city, state, ZIP code">{{ user.address or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Medical Information -->
+        <div class="form-section" data-section="2">
+            <div class="section-header">
+                <h2><i class="fas fa-heartbeat"></i> Medical Information</h2>
+                <p>Help us understand your health needs</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="medical_conditions">Medical Conditions</label>
+                <div class="input-container">
+                    <i class="fas fa-stethoscope"></i>
+                    <textarea id="medical_conditions" name="medical_conditions" rows="4" placeholder="List any chronic conditions, disabilities, or ongoing health concerns">{{ user.medical_conditions or '' }}</textarea>
+                </div>
+                <small class="form-hint">Include conditions like diabetes, arthritis, heart disease, etc.</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="current_medications">Current Medications</label>
+                <div class="input-container">
+                    <i class="fas fa-pills"></i>
+                    <textarea id="current_medications" name="current_medications" rows="4" placeholder="List all medications with dosages and frequency">{{ user.current_medications or '' }}</textarea>
+                </div>
+                <small class="form-hint">Include prescription and over-the-counter medications</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="allergies">Allergies</label>
+                <div class="input-container">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <textarea id="allergies" name="allergies" rows="3" placeholder="List any known allergies or adverse reactions">{{ user.allergies or '' }}</textarea>
+                </div>
+                <small class="form-hint">Include drug allergies, food allergies, environmental allergies</small>
+            </div>
+        </div>
+        
+        <!-- Healthcare Providers -->
+        <div class="form-section" data-section="3">
+            <div class="section-header">
+                <h2><i class="fas fa-user-md"></i> Healthcare Providers</h2>
+                <p>Your medical care team</p>
+            </div>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="doctor_name">Primary Doctor Name</label>
+                    <div class="input-container">
+                        <i class="fas fa-user-md"></i>
+                        <input type="text" id="doctor_name" name="doctor_name" value="{{ user.doctor_name or '' }}" placeholder="Dr. Jane Smith">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="doctor_phone">Doctor's Phone</label>
+                    <div class="input-container">
+                        <i class="fas fa-phone-alt"></i>
+                        <input type="tel" id="doctor_phone" name="doctor_phone" value="{{ user.doctor_phone or '' }}" placeholder="+1 (555) 123-4567">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="insurance_info">Insurance Information</label>
+                <div class="input-container">
+                    <i class="fas fa-shield-alt"></i>
+                    <textarea id="insurance_info" name="insurance_info" rows="3" placeholder="Insurance provider, policy number, group number">{{ user.insurance_info or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Emergency Contacts -->
+        <div class="form-section" data-section="4">
+            <div class="section-header">
+                <h2><i class="fas fa-phone-square-alt"></i> Emergency Contacts</h2>
+                <p>People we can contact in case of emergency</p>
+            </div>
+            
+            {% for i in range(1, 4) %}
+                <div class="emergency-contact-group">
+                    <h3>Contact {{ i }}{% if i == 1 %} (Primary){% endif %}</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="emergency_contact_{{ i }}_name">Name</label>
+                            <div class="input-container">
+                                <i class="fas fa-user"></i>
+                                <input type="text" id="emergency_contact_{{ i }}_name" name="emergency_contact_{{ i }}_name" placeholder="Full Name">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="emergency_contact_{{ i }}_phone">Phone Number</label>
+                            <div class="input-container">
+                                <i class="fas fa-phone"></i>
+                                <input type="tel" id="emergency_contact_{{ i }}_phone" name="emergency_contact_{{ i }}_phone" placeholder="+1 (555) 123-4567">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="emergency_contact_{{ i }}_relationship">Relationship</label>
+                            <div class="input-container">
+                                <i class="fas fa-heart"></i>
+                                <select id="emergency_contact_{{ i }}_relationship" name="emergency_contact_{{ i }}_relationship">
+                                    <option value="">Select Relationship</option>
+                                    <option value="spouse">Spouse</option>
+                                    <option value="child">Child</option>
+                                    <option value="parent">Parent</option>
+                                    <option value="sibling">Sibling</option>
+                                    <option value="friend">Friend</option>
+                                    <option value="caregiver">Caregiver</option>
+                                    <option value="neighbor">Neighbor</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Navigation Buttons -->
+        <div class="form-navigation">
+            <button type="button" class="btn btn-outline" id="prevBtn" onclick="changeSection(-1)" style="display: none;">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <button type="button" class="btn btn-primary" id="nextBtn" onclick="changeSection(1)">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+            <button type="submit" class="btn btn-success" id="submitBtn" style="display: none;">
+                <i class="fas fa-check"></i> Complete Profile
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+let currentSection = 1;
+const totalSections = 4;
+
+function showSection(section) {
+    // Hide all sections
+    document.querySelectorAll('.form-section').forEach(s => {
+        s.classList.remove('active');
+    });
+    
+    // Show current section
+    document.querySelector(`[data-section="${section}"]`).classList.add('active');
+    
+    // Update navigation buttons
+    document.getElementById('prevBtn').style.display = section > 1 ? 'inline-block' : 'none';
+    document.getElementById('nextBtn').style.display = section < totalSections ? 'inline-block' : 'none';
+    document.getElementById('submitBtn').style.display = section === totalSections ? 'inline-block' : 'none';
+    
+    // Update progress bar
+    const progress = (section / totalSections) * 100;
+    document.querySelector('.progress').style.width = progress + '%';
+    document.querySelector('.progress-text').textContent = Math.round(progress) + '% Complete';
+}
+
+function changeSection(direction) {
+    const newSection = currentSection + direction;
+    
+    if (newSection >= 1 && newSection <= totalSections) {
+        // Validate current section before proceeding
+        if (direction > 0 && !validateSection(currentSection)) {
+            return;
+        }
+        
+        currentSection = newSection;
+        showSection(currentSection);
+    }
+}
+
+function validateSection(section) {
+    const sectionElement = document.querySelector(`[data-section="${section}"]`);
+    const requiredFields = sectionElement.querySelectorAll('input[required], select[required], textarea[required]');
+    let valid = true;
+    
+    requiredFields.forEach(field => {
+        if (!field.value.trim()) {
+            field.classList.add('error');
+            valid = false;
+        } else {
+            field.classList.remove('error');
+        }
+    });
+    
+    if (!valid) {
+        showAlert('Please fill in all required fields', 'error');
+    }
+    
+    return valid;
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type}`;
+    alertDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i>${message}`;
+    
+    const container = document.querySelector('.profile-setup');
+    const header = document.querySelector('.profile-header');
+    container.insertBefore(alertDiv, header.nextSibling);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Form submission validation
+document.querySelector('.profile-form').addEventListener('submit', function(e) {
+    // Validate at least one emergency contact
+    const contact1Name = document.getElementById('emergency_contact_1_name').value;
+    const contact1Phone = document.getElementById('emergency_contact_1_phone').value;
+    
+    if (!contact1Name || !contact1Phone) {
+        e.preventDefault();
+        showAlert('Please provide at least one emergency contact', 'error');
+        currentSection = 4;
+        showSection(currentSection);
+        return;
+    }
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    showSection(1);
+    
+    // Phone number formatting
+    document.querySelectorAll('input[type="tel"]').forEach(input => {
+        input.addEventListener('input', function() {
+            let value = this.value.replace(/\D/g, '');
+            if (value.length >= 6) {
+                value = value.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+            } else if (value.length >= 3) {
+                value = value.replace(/(\d{3})(\d+)/, '($1) $2');
+            }
+            this.value = value;
+        });
+    });
+});
+</script>
+{% endblock %}

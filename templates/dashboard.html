@@ -1,0 +1,1105 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Agentic AI Elderly Care{% endblock %}
+
+{% block page_icon %}home{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Section -->
+<div class="welcome-section card">
+    <div class="welcome-content">
+        <div class="welcome-text">
+            <h1>Welcome back, {{ user.name }}! 🏠</h1>
+            <p>Your AI-powered care companion is monitoring your health and safety 24/7.</p>
+            <div class="wellness-score-display">
+                <div class="score-circle animate-pulse">
+                    <span id="mainWellnessScore">--</span>%
+                </div>
+                <div class="score-label">Overall Wellness</div>
+            </div>
+        </div>
+        <div class="welcome-actions">
+            <button class="btn btn-primary quick-action-btn" data-action="voice_chat">
+                <i class="fas fa-microphone"></i>
+                Talk to AI
+            </button>
+            <button class="btn btn-secondary quick-action-btn" data-action="emergency_test">
+                <i class="fas fa-shield-alt"></i>
+                Test Emergency
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Key Stats Grid -->
+<div class="dashboard-grid">
+    <!-- Wellness Score Card -->
+    <div class="stat-card animate-float">
+        <div class="stat-trend up">
+            <i class="fas fa-arrow-up"></i> +5%
+        </div>
+        <div class="stat-icon">
+            <i class="fas fa-heart"></i>
+        </div>
+        <div class="stat-value" id="wellnessScore">--</div>
+        <div class="stat-label">Wellness Score</div>
+        <div class="stat-description">Based on activity, sleep, and medication compliance</div>
+    </div>
+
+    <!-- Today's Reminders Card -->
+    <div class="stat-card animate-float">
+        <div class="stat-icon">
+            <i class="fas fa-bell"></i>
+        </div>
+        <div class="stat-value" id="remindersCount">--</div>
+        <div class="stat-label">Today's Reminders</div>
+        <div class="stat-description">Medications and tasks scheduled for today</div>
+        <button class="quick-add-btn" onclick="addReminder()">
+            <i class="fas fa-plus"></i>
+        </button>
+    </div>
+
+    <!-- Emergency Status Card -->
+    <div class="stat-card animate-float">
+        <div class="stat-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-value" id="alertsCount">0</div>
+        <div class="stat-label">Active Alerts</div>
+        <div class="stat-description">Emergency alerts and notifications</div>
+    </div>
+
+    <!-- AI Assistant Status Card -->
+    <div class="stat-card animate-float">
+        <div class="stat-icon animate-pulse">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div class="stat-value">Online</div>
+        <div class="stat-label">AI Assistant</div>
+        <div class="stat-description">Voice monitoring and emergency detection active</div>
+    </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="main-content-grid">
+    <!-- Health Overview -->
+    <div class="card health-overview">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-heart-pulse"></i>
+                Health Overview
+            </div>
+            <button class="btn btn-secondary btn-sm" id="simulateHealthBtn">
+                <i class="fas fa-chart-line"></i>
+                Simulate Data
+            </button>
+        </div>
+        
+        <div class="health-metrics-grid">
+            <!-- Heart Rate -->
+            <div class="metric-card" id="metric_heart_rate">
+                <div class="metric-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">-- bpm</div>
+                    <div class="metric-label">Heart Rate</div>
+                    <div class="metric-time">--:--</div>
+                </div>
+            </div>
+
+            <!-- Steps -->
+            <div class="metric-card" id="metric_steps">
+                <div class="metric-icon">
+                    <i class="fas fa-walking"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">-- steps</div>
+                    <div class="metric-label">Daily Steps</div>
+                    <div class="metric-time">--:--</div>
+                </div>
+            </div>
+
+            <!-- Sleep -->
+            <div class="metric-card" id="metric_sleep_hours">
+                <div class="metric-icon">
+                    <i class="fas fa-bed"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">-- hrs</div>
+                    <div class="metric-label">Sleep</div>
+                    <div class="metric-time">--:--</div>
+                </div>
+            </div>
+
+            <!-- Temperature -->
+            <div class="metric-card" id="metric_temperature">
+                <div class="metric-icon">
+                    <i class="fas fa-thermometer-half"></i>
+                </div>
+                <div class="metric-info">
+                    <div class="metric-value">-- °C</div>
+                    <div class="metric-label">Temperature</div>
+                    <div class="metric-time">--:--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Health Charts -->
+        <div class="charts-section">
+            <div class="chart-container">
+                <h4>Heart Rate Trend (24h)</h4>
+                <div class="chart-wrapper">
+                    <canvas id="heartRateChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h4>Daily Activity (7 days)</h4>
+                <div class="chart-wrapper">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Schedule & Reminders -->
+    <div class="card reminders-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-calendar-day"></i>
+                Today's Schedule
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addReminder()">
+                <i class="fas fa-plus"></i>
+                Add Reminder
+            </button>
+        </div>
+        
+        <div class="reminders-list" id="todaysReminders">
+            <!-- Reminders will be loaded dynamically -->
+            <div class="loading-placeholder">
+                <i class="fas fa-spinner fa-spin"></i>
+                Loading reminders...
+            </div>
+        </div>
+
+        <div class="quick-add-section">
+            <h4>Quick Add</h4>
+            <div class="quick-add-buttons">
+                <button class="quick-add-btn medication" onclick="addMedicationReminder()">
+                    <i class="fas fa-pills"></i>
+                    <span>Medication</span>
+                </button>
+                <button class="quick-add-btn task" onclick="addTaskReminder()">
+                    <i class="fas fa-tasks"></i>
+                    <span>Task</span>
+                </button>
+                <button class="quick-add-btn appointment" onclick="addAppointmentReminder()">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Appointment</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Feed -->
+    <div class="card activity-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-activity"></i>
+                Recent Activity
+            </div>
+            <button class="btn btn-secondary btn-sm" id="refreshDashboard">
+                <i class="fas fa-refresh"></i>
+                Refresh
+            </button>
+        </div>
+        
+        <div class="activity-feed" id="activityFeed">
+            <!-- Activity items will be loaded dynamically -->
+            <div class="loading-placeholder">
+                <i class="fas fa-spinner fa-spin"></i>
+                Loading activities...
+            </div>
+        </div>
+    </div>
+
+    <!-- Wellness Breakdown -->
+    <div class="card wellness-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-chart-pie"></i>
+                Wellness Breakdown
+            </div>
+        </div>
+        
+        <div class="wellness-chart-container">
+            <canvas id="wellnessChart"></canvas>
+        </div>
+        
+        <div class="wellness-notes" id="wellnessNotes">
+            Loading wellness insights...
+        </div>
+    </div>
+
+    <!-- Emergency & Safety -->
+    <div class="card emergency-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-shield-alt"></i>
+                Emergency & Safety
+            </div>
+        </div>
+        
+        <div class="emergency-status">
+            <div class="status-indicator">
+                <div class="indicator-light active"></div>
+                <div class="indicator-text">
+                    <strong>System Status: Active</strong>
+                    <p>Emergency detection and voice monitoring enabled</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="emergency-actions">
+            <button class="btn btn-danger emergency-btn" id="manualPanicBtn">
+                <i class="fas fa-exclamation-circle"></i>
+                Emergency Alert
+            </button>
+            
+            <button class="btn btn-secondary" onclick="testEmergencySystem()">
+                <i class="fas fa-vial"></i>
+                Test System
+            </button>
+        </div>
+
+        <div class="emergency-contacts-preview">
+            <h4>Emergency Contacts</h4>
+            <div class="contacts-list">
+                {% for contact in user.emergency_contacts[:2] if user.emergency_contacts else [] %}
+                <div class="contact-item">
+                    <div class="contact-icon">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="contact-info">
+                        <div class="contact-name">{{ contact.name }}</div>
+                        <div class="contact-relation">{{ contact.relationship }}</div>
+                    </div>
+                    <div class="contact-status online">
+                        <i class="fas fa-circle"></i>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <a href="{{ url_for('main.emergency') }}" class="view-all-contacts">
+                    <i class="fas fa-arrow-right"></i>
+                    Manage Contacts
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Insights & Tips -->
+    <div class="card insights-card">
+        <div class="card-header">
+            <div class="card-title">
+                <i class="card-icon fas fa-lightbulb"></i>
+                AI Insights & Tips
+            </div>
+        </div>
+        
+        <div class="insights-content">
+            <div class="insight-item featured">
+                <div class="insight-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <div class="insight-text">
+                    <h4>Today's Wellness Tip</h4>
+                    <p>Your activity levels have been consistent this week. Consider adding a 10-minute morning walk to boost your energy levels!</p>
+                </div>
+            </div>
+
+            <div class="insights-list" id="healthInsights">
+                <!-- Dynamic insights will be loaded here -->
+            </div>
+
+            <button class="btn btn-primary w-full" onclick="startVoiceChat()">
+                <i class="fas fa-microphone"></i>
+                Ask AI Assistant
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Status Bar -->
+<div class="status-bar">
+    <div class="status-items">
+        <div class="status-item">
+            <i class="fas fa-wifi"></i>
+            <span>Connected</span>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-shield-check"></i>
+            <span>Protected</span>
+        </div>
+        <div class="status-item" id="lastUpdated">
+            <i class="fas fa-clock"></i>
+            <span>Last updated: --:--</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Quick add reminder functions
+function addMedicationReminder() {
+    const modal = createQuickReminderModal('medication');
+    document.body.appendChild(modal);
+}
+
+function addTaskReminder() {
+    const modal = createQuickReminderModal('task');
+    document.body.appendChild(modal);
+}
+
+function addAppointmentReminder() {
+    const modal = createQuickReminderModal('appointment');
+    document.body.appendChild(modal);
+}
+
+function createQuickReminderModal(type) {
+    const modal = document.createElement('div');
+    modal.className = 'modal active';
+    modal.id = 'quickReminderModal';
+    
+    const typeSettings = {
+        medication: {
+            title: 'Add Medication Reminder',
+            icon: 'fas fa-pills',
+            placeholder: 'e.g., Take blood pressure medication',
+            suggestions: ['Morning medication', 'Evening medication', 'Take with food']
+        },
+        task: {
+            title: 'Add Daily Task',
+            icon: 'fas fa-tasks',
+            placeholder: 'e.g., 30-minute walk',
+            suggestions: ['Morning exercise', 'Check blood pressure', 'Call family']
+        },
+        appointment: {
+            title: 'Add Appointment',
+            icon: 'fas fa-calendar-check',
+            placeholder: 'e.g., Doctor appointment',
+            suggestions: ['Doctor visit', 'Physical therapy', 'Blood test']
+        }
+    };
+    
+    const config = typeSettings[type];
+    
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="${config.icon}"></i> ${config.title}</h3>
+                <button class="close-btn" onclick="closeQuickReminderModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="quickReminderForm">
+                <div class="form-group">
+                    <label class="form-label">What should I remind you about?</label>
+                    <input type="text" class="form-input" name="title" required 
+                           placeholder="${config.placeholder}" list="suggestions">
+                    <datalist id="suggestions">
+                        ${config.suggestions.map(s => `<option value="${s}">`).join('')}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">When?</label>
+                    <input type="time" class="form-input" name="time" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">How often?</label>
+                    <select class="form-select" name="frequency" required>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary w-full">
+                        <i class="${config.icon}"></i> Add Reminder
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+    
+    // Handle form submission
+    modal.querySelector('#quickReminderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const reminderData = {
+            title: formData.get('title'),
+            type: type,
+            time: formData.get('time'),
+            frequency: formData.get('frequency'),
+            voice_enabled: true
+        };
+        
+        try {
+            const response = await fetch('/api/reminders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reminderData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification('Success', 'Reminder added successfully!', 'success');
+                closeQuickReminderModal();
+                loadDashboardData(); // Refresh the dashboard
+            } else {
+                showNotification('Error', result.error || 'Failed to add reminder', 'error');
+            }
+        } catch (error) {
+            showNotification('Error', 'Failed to add reminder', 'error');
+        }
+    });
+    
+    return modal;
+}
+
+function closeQuickReminderModal() {
+    const modal = document.getElementById('quickReminderModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+// Update main wellness score when dashboard data loads
+function updateMainWellnessScore(score) {
+    const mainScore = document.getElementById('mainWellnessScore');
+    if (mainScore) {
+        mainScore.textContent = score || '--';
+        
+        // Add color coding
+        const scoreCircle = mainScore.closest('.score-circle');
+        if (score >= 80) {
+            scoreCircle.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+        } else if (score >= 60) {
+            scoreCircle.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+        } else {
+            scoreCircle.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+        }
+    }
+}
+
+// Override the updateDashboardCards function to include main wellness score
+const originalUpdateDashboardCards = updateDashboardCards;
+updateDashboardCards = function(data) {
+    originalUpdateDashboardCards(data);
+    
+    // Update main wellness score
+    if (data.health_data && data.health_data.today_report) {
+        const score = Math.round(data.health_data.today_report.overall_score);
+        updateMainWellnessScore(score);
+    }
+};
+</script>
+
+<style>
+/* Dashboard-specific styles */
+.welcome-section {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(147, 197, 253, 0.1));
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    margin-bottom: 30px;
+}
+
+.welcome-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 30px;
+}
+
+.welcome-text h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #60a5fa, #93c5fd);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.welcome-text p {
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 20px;
+}
+
+.wellness-score-display {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.score-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #60a5fa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: white;
+    position: relative;
+}
+
+.score-circle::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #60a5fa, #93c5fd);
+    z-index: -1;
+    animation: rotate 3s linear infinite;
+}
+
+.score-label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-weight: 500;
+}
+
+.welcome-actions {
+    display: flex;
+    gap: 15px;
+}
+
+.main-content-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.health-overview {
+    grid-row: span 2;
+}
+
+.health-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.metric-card {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    transition: var(--transition-smooth);
+}
+
+.metric-card:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+}
+
+.metric-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--gradient-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.metric-info {
+    flex: 1;
+}
+
+.metric-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 3px;
+}
+
+.metric-time {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.charts-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.chart-container {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 20px;
+}
+
+.chart-container h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.chart-wrapper {
+    position: relative;
+    height: 200px;
+}
+
+.reminders-list {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+}
+
+.reminder-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    transition: var(--transition-smooth);
+}
+
+.reminder-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.reminder-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gradient-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+.reminder-content {
+    flex: 1;
+}
+
+.reminder-title {
+    font-weight: 600;
+    color: white;
+    margin-bottom: 3px;
+}
+
+.reminder-time {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.reminder-complete-btn {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.reminder-complete-btn:hover {
+    background: rgba(16, 185, 129, 0.3);
+    transform: scale(1.1);
+}
+
+.quick-add-section h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.quick-add-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.quick-add-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 10px;
+    border: none;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    font-size: 0.9rem;
+}
+
+.quick-add-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.quick-add-btn i {
+    font-size: 1.5rem;
+}
+
+.activity-feed {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    transition: var(--transition-smooth);
+}
+
+.activity-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gradient-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 600;
+    color: white;
+    margin-bottom: 5px;
+}
+
+.activity-description {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 5px;
+}
+
+.activity-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.activity-confidence {
+    background: rgba(96, 165, 250, 0.2);
+    color: #60a5fa;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.wellness-chart-container {
+    position: relative;
+    height: 250px;
+    margin-bottom: 20px;
+}
+
+.wellness-notes {
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.5;
+}
+
+.emergency-status {
+    margin-bottom: 20px;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(16, 185, 129, 0.1);
+    border-radius: 12px;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.indicator-light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: var(--animation-pulse);
+}
+
+.indicator-text strong {
+    color: #10b981;
+}
+
+.indicator-text p {
+    margin: 5px 0 0 0;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.emergency-actions {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.emergency-btn {
+    flex: 1;
+    padding: 15px;
+    font-weight: 600;
+    animation: var(--animation-glow);
+}
+
+.emergency-contacts-preview h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    margin-bottom: 8px;
+}
+
+.contact-icon {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: var(--gradient-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.contact-info {
+    flex: 1;
+}
+
+.contact-name {
+    font-weight: 600;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.contact-relation {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.contact-status {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.contact-status.online {
+    background: #10b981;
+}
+
+.view-all-contacts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: #60a5fa;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: var(--transition-smooth);
+}
+
+.view-all-contacts:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateY(-1px);
+}
+
+.insights-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.insight-item {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
+.insight-item.featured {
+    background: rgba(96, 165, 250, 0.1);
+    border: 1px solid rgba(96, 165, 250, 0.2);
+}
+
+.insight-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--gradient-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.insight-text h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 8px;
+}
+
+.insight-text p {
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.4;
+}
+
+.status-bar {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 15px 25px;
+    margin-top: 30px;
+}
+
+.status-items {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.status-item i {
+    color: #10b981;
+}
+
+.loading-placeholder {
+    text-align: center;
+    padding: 30px;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.no-reminders {
+    text-align: center;
+    padding: 30px;
+    color: rgba(255, 255, 255, 0.6);
+    font-style: italic;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+    .main-content-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .health-overview {
+        grid-column: span 2;
+        grid-row: span 1;
+    }
+    
+    .charts-section {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .welcome-content {
+        flex-direction: column;
+        text-align: center;
+        gap: 20px;
+    }
+    
+    .main-content-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .health-overview {
+        grid-column: span 1;
+        grid-row: span 1;
+    }
+    
+    .health-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .emergency-actions {
+        flex-direction: column;
+    }
+    
+    .status-items {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}

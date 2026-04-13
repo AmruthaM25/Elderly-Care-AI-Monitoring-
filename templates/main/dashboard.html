@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Elderly Care AI{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h1>Welcome back, {{ user.name }}!</h1>
+        <p>Today is {{ moment().format('dddd, MMMM Do YYYY') }}</p>
+    </div>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% elif category == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Quick Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-heart text-red"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.current_mood_avg or 'N/A' }}</h3>
+                <p>Average Mood (7 days)</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clipboard-list text-blue"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.total_logs }}</h3>
+                <p>Daily Logs</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-gamepad text-green"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.games_played }}</h3>
+                <p>Games Played</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-trophy text-gold"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ stats.avg_game_score or 'N/A' }}</h3>
+                <p>Average Score</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content Grid -->
+    <div class="dashboard-grid">
+        <!-- Today's Log -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-calendar-day"></i> Today's Log</h2>
+                <a href="{{ url_for('main.daily_log') }}" class="btn btn-primary btn-sm">
+                    {% if todays_log %}Update{% else %}Add Entry{% endif %}
+                </a>
+            </div>
+            <div class="card-content">
+                {% if todays_log %}
+                    <div class="today-log-summary">
+                        <div class="log-item">
+                            <span class="label">Mood:</span>
+                            <span class="value">
+                                {% if todays_log.mood_rating %}
+                                    <div class="mood-indicator mood-{{ todays_log.mood_rating }}">
+                                        {{ todays_log.mood_rating }}/10
+                                    </div>
+                                {% else %}
+                                    <span class="text-muted">Not set</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="log-item">
+                            <span class="label">Energy:</span>
+                            <span class="value">{{ todays_log.energy_level or 'Not set' }}/10</span>
+                        </div>
+                        <div class="log-item">
+                            <span class="label">Sleep Quality:</span>
+                            <span class="value">{{ todays_log.sleep_quality or 'Not set' }}/10</span>
+                        </div>
+                        <div class="log-checklist">
+                            <div class="check-item {{ 'checked' if todays_log.medication_taken }}">
+                                <i class="fas fa-{{ 'check-circle' if todays_log.medication_taken else 'circle' }}"></i>
+                                Medication taken
+                            </div>
+                            <div class="check-item {{ 'checked' if todays_log.exercise_done }}">
+                                <i class="fas fa-{{ 'check-circle' if todays_log.exercise_done else 'circle' }}"></i>
+                                Exercise completed
+                            </div>
+                            <div class="check-item {{ 'checked' if todays_log.social_interaction }}">
+                                <i class="fas fa-{{ 'check-circle' if todays_log.social_interaction else 'circle' }}"></i>
+                                Social interaction
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-plus-circle"></i>
+                        <p>No entry for today yet</p>
+                        <small>Track your daily wellness</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Mood Chart -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-chart-line"></i> Weekly Trends</h2>
+                <div class="chart-controls">
+                    <select id="chartPeriod" onchange="updateChart()">
+                        <option value="7">Last 7 days</option>
+                        <option value="30">Last 30 days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-content">
+                <canvas id="moodChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+        
+        <!-- Upcoming Reminders -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-bell"></i> Upcoming Reminders</h2>
+                <a href="{{ url_for('main.reminders') }}" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div class="card-content">
+                {% if upcoming_reminders %}
+                    <div class="reminders-list">
+                        {% for reminder in upcoming_reminders %}
+                            <div class="reminder-item">
+                                <div class="reminder-time">
+                                    {{ reminder.reminder_time.strftime('%I:%M %p') }}
+                                </div>
+                                <div class="reminder-content">
+                                    <h4>{{ reminder.title }}</h4>
+                                    {% if reminder.description %}
+                                        <p>{{ reminder.description[:50] }}{% if reminder.description|length > 50 %}...{% endif %}</p>
+                                    {% endif %}
+                                </div>
+                                <div class="reminder-type">
+                                    <span class="badge badge-{{ reminder.reminder_type }}">{{ reminder.reminder_type.title() }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-bell-slash"></i>
+                        <p>No upcoming reminders</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Games -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-brain"></i> Recent Games</h2>
+                <a href="{{ url_for('main.games') }}" class="btn btn-outline btn-sm">Play More</a>
+            </div>
+            <div class="card-content">
+                {% if recent_games %}
+                    <div class="games-list">
+                        {% for game_session in recent_games %}
+                            <div class="game-item">
+                                <div class="game-info">
+                                    <h4>{{ game_session.game.name }}</h4>
+                                    <small>{{ game_session.played_at.strftime('%b %d, %Y') }}</small>
+                                </div>
+                                <div class="game-score">
+                                    <span class="score">{{ game_session.score }}pts</span>
+                                    <div class="progress-bar">
+                                        <div class="progress" style="width: {{ (game_session.score / 100) * 100 }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-gamepad"></i>
+                        <p>No games played yet</p>
+                        <small>Keep your mind sharp with brain games</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <button class="action-btn" onclick="location.href='{{ url_for('main.daily_log') }}'">
+            <i class="fas fa-plus"></i>
+            Daily Log
+        </button>
+        <button class="action-btn" onclick="location.href='{{ url_for('main.games') }}'">
+            <i class="fas fa-brain"></i>
+            Brain Games
+        </button>
+        <button class="action-btn" onclick="location.href='{{ url_for('main.reminders') }}'">
+            <i class="fas fa-bell"></i>
+            Reminders
+        </button>
+        <button class="action-btn emergency-btn" onclick="location.href='{{ url_for('main.emergency') }}'">
+            <i class="fas fa-exclamation-triangle"></i>
+            Emergency
+        </button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+
+<script>
+let moodChart;
+
+// Initialize chart
+document.addEventListener('DOMContentLoaded', function() {
+    initializeMoodChart();
+    updateChart();
+});
+
+function initializeMoodChart() {
+    const ctx = document.getElementById('moodChart').getContext('2d');
+    moodChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Mood',
+                data: [],
+                borderColor: '#4ECDC4',
+                backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                borderWidth: 2,
+                fill: true
+            }, {
+                label: 'Energy',
+                data: [],
+                borderColor: '#FFE66D',
+                backgroundColor: 'rgba(255, 230, 109, 0.1)',
+                borderWidth: 2,
+                fill: false
+            }, {
+                label: 'Sleep Quality',
+                data: [],
+                borderColor: '#A8E6CF',
+                backgroundColor: 'rgba(168, 230, 207, 0.1)',
+                borderWidth: 2,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 10,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+function updateChart() {
+    const days = document.getElementById('chartPeriod').value;
+    
+    fetch(`/api/daily_log_chart?days=${days}`)
+        .then(response => response.json())
+        .then(data => {
+            moodChart.data.labels = data.labels;
+            moodChart.data.datasets[0].data = data.mood;
+            moodChart.data.datasets[1].data = data.energy;
+            moodChart.data.datasets[2].data = data.sleep;
+            moodChart.update();
+        })
+        .catch(error => console.error('Error updating chart:', error));
+}
+
+// Format current date
+function formatCurrentDate() {
+    const options = { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    };
+    return new Date().toLocaleDateString(undefined, options);
+}
+
+// Replace the moment.js date with vanilla JS
+document.addEventListener('DOMContentLoaded', function() {
+    const dateElement = document.querySelector('.dashboard-header p');
+    if (dateElement) {
+        dateElement.textContent = `Today is ${formatCurrentDate()}`;
+    }
+});
+</script>
+{% endblock %}

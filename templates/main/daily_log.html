@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Log - Elderly Care AI{% endblock %}
+
+{% block content %}
+<div class="daily-log">
+    <div class="log-header">
+        <h1><i class="fas fa-calendar-day"></i> Daily Wellness Log</h1>
+        <p>Track your daily health and wellness - {{ today.strftime('%A, %B %d, %Y') }}</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% elif category == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form class="log-form" method="POST" action="{{ url_for('main.daily_log') }}">
+        <!-- Wellness Ratings -->
+        <div class="form-section">
+            <div class="section-header">
+                <h2><i class="fas fa-heart"></i> How are you feeling today?</h2>
+                <p>Rate each aspect from 1 (Poor) to 10 (Excellent)</p>
+            </div>
+            
+            <div class="rating-grid">
+                <div class="rating-item">
+                    <label>Mood & Emotional Well-being</label>
+                    <div class="rating-scale">
+                        {% for i in range(1, 11) %}
+                            <input type="radio" id="mood_{{ i }}" name="mood_rating" value="{{ i }}" 
+                                   {% if log and log.mood_rating == i %}checked{% endif %}>
+                            <label for="mood_{{ i }}" class="rating-label">{{ i }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="rating-labels">
+                        <span>Poor</span>
+                        <span>Excellent</span>
+                    </div>
+                </div>
+                
+                <div class="rating-item">
+                    <label>Energy Level</label>
+                    <div class="rating-scale">
+                        {% for i in range(1, 11) %}
+                            <input type="radio" id="energy_{{ i }}" name="energy_level" value="{{ i }}" 
+                                   {% if log and log.energy_level == i %}checked{% endif %}>
+                            <label for="energy_{{ i }}" class="rating-label">{{ i }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="rating-labels">
+                        <span>Very Low</span>
+                        <span>Very High</span>
+                    </div>
+                </div>
+                
+                <div class="rating-item">
+                    <label>Pain Level</label>
+                    <div class="rating-scale">
+                        {% for i in range(1, 11) %}
+                            <input type="radio" id="pain_{{ i }}" name="pain_level" value="{{ i }}" 
+                                   {% if log and log.pain_level == i %}checked{% endif %}>
+                            <label for="pain_{{ i }}" class="rating-label">{{ i }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="rating-labels">
+                        <span>No Pain</span>
+                        <span>Severe Pain</span>
+                    </div>
+                </div>
+                
+                <div class="rating-item">
+                    <label>Sleep Quality (last night)</label>
+                    <div class="rating-scale">
+                        {% for i in range(1, 11) %}
+                            <input type="radio" id="sleep_{{ i }}" name="sleep_quality" value="{{ i }}" 
+                                   {% if log and log.sleep_quality == i %}checked{% endif %}>
+                            <label for="sleep_{{ i }}" class="rating-label">{{ i }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="rating-labels">
+                        <span>Very Poor</span>
+                        <span>Excellent</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appetite -->
+        <div class="form-section">
+            <div class="section-header">
+                <h2><i class="fas fa-utensils"></i> Appetite & Nutrition</h2>
+            </div>
+            
+            <div class="form-group">
+                <label for="appetite">How was your appetite today?</label>
+                <select id="appetite" name="appetite" class="form-select">
+                    <option value="">Select...</option>
+                    <option value="poor" {% if log and log.appetite == 'poor' %}selected{% endif %}>Poor</option>
+                    <option value="fair" {% if log and log.appetite == 'fair' %}selected{% endif %}>Fair</option>
+                    <option value="good" {% if log and log.appetite == 'good' %}selected{% endif %}>Good</option>
+                    <option value="excellent" {% if log and log.appetite == 'excellent' %}selected{% endif %}>Excellent</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Daily Activities Checklist -->
+        <div class="form-section">
+            <div class="section-header">
+                <h2><i class="fas fa-check-square"></i> Daily Activities</h2>
+                <p>Check off the activities you completed today</p>
+            </div>
+            
+            <div class="checklist-grid">
+                <div class="checklist-item">
+                    <input type="checkbox" id="medication_taken" name="medication_taken" 
+                           {% if log and log.medication_taken %}checked{% endif %}>
+                    <label for="medication_taken" class="checklist-label">
+                        <i class="fas fa-pills"></i>
+                        <span>Took prescribed medications</span>
+                    </label>
+                </div>
+                
+                <div class="checklist-item">
+                    <input type="checkbox" id="exercise_done" name="exercise_done" 
+                           {% if log and log.exercise_done %}checked{% endif %}>
+                    <label for="exercise_done" class="checklist-label">
+                        <i class="fas fa-dumbbell"></i>
+                        <span>Did some physical exercise</span>
+                    </label>
+                </div>
+                
+                <div class="checklist-item">
+                    <input type="checkbox" id="social_interaction" name="social_interaction" 
+                           {% if log and log.social_interaction %}checked{% endif %}>
+                    <label for="social_interaction" class="checklist-label">
+                        <i class="fas fa-users"></i>
+                        <span>Had social interaction</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Symptoms & Notes -->
+        <div class="form-section">
+            <div class="section-header">
+                <h2><i class="fas fa-notes-medical"></i> Symptoms & Notes</h2>
+            </div>
+            
+            <div class="form-group">
+                <label for="symptoms">Any symptoms or concerns today?</label>
+                <textarea id="symptoms" name="symptoms" rows="3" placeholder="Describe any symptoms, discomfort, or health concerns you experienced today...">{{ log.symptoms or '' if log }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="activities">Activities & Highlights</label>
+                <textarea id="activities" name="activities" rows="3" placeholder="What did you do today? Any special activities or events...">{{ log.activities or '' if log }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="notes">Additional Notes</label>
+                <textarea id="notes" name="notes" rows="3" placeholder="Any other thoughts, feelings, or observations about your day...">{{ log.notes or '' if log }}</textarea>
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-large">
+                <i class="fas fa-save"></i>
+                Save Today's Log
+            </button>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline btn-large">
+                <i class="fas fa-arrow-left"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </form>
+
+    <!-- Quick Tips Sidebar -->
+    <div class="tips-sidebar">
+        <div class="tips-card">
+            <h3><i class="fas fa-lightbulb"></i> Daily Logging Tips</h3>
+            <ul class="tips-list">
+                <li>Be honest about how you're feeling - it helps track patterns</li>
+                <li>Try to log at the same time each day for consistency</li>
+                <li>Note even small activities - they all contribute to wellness</li>
+                <li>Don't worry about perfect ratings - focus on trends over time</li>
+                <li>Include details about symptoms to discuss with your doctor</li>
+            </ul>
+        </div>
+        
+        <div class="quick-stats">
+            <h3><i class="fas fa-chart-bar"></i> This Week</h3>
+            <div class="stat-item">
+                <span class="stat-label">Logs completed:</span>
+                <span class="stat-value">{{ session.get('logs_this_week', 0) }}/7</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Avg mood:</span>
+                <span class="stat-value">{{ session.get('avg_mood', 'N/A') }}</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Streak:</span>
+                <span class="stat-value">{{ session.get('log_streak', 0) }} days</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Rating scale interactions
+document.addEventListener('DOMContentLoaded', function() {
+    const ratingInputs = document.querySelectorAll('.rating-scale input[type="radio"]');
+    
+    ratingInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const container = this.closest('.rating-item');
+            const labels = container.querySelectorAll('.rating-label');
+            
+            // Reset all labels
+            labels.forEach(label => label.classList.remove('selected'));
+            
+            // Highlight selected rating and all below it
+            const selectedValue = parseInt(this.value);
+            for (let i = 1; i <= selectedValue; i++) {
+                const label = container.querySelector(`label[for*="_${i}"]`);
+                if (label) {
+                    label.classList.add('selected');
+                }
+            }
+            
+            // Add color coding based on rating
+            const ratingScale = this.closest('.rating-scale');
+            ratingScale.className = 'rating-scale';
+            
+            if (selectedValue <= 3) {
+                ratingScale.classList.add('rating-low');
+            } else if (selectedValue <= 6) {
+                ratingScale.classList.add('rating-medium');
+            } else {
+                ratingScale.classList.add('rating-high');
+            }
+        });
+        
+        // Initialize existing selections
+        if (input.checked) {
+            input.dispatchEvent(new Event('change'));
+        }
+    });
+    
+    // Checklist animations
+    const checkboxes = document.querySelectorAll('.checklist-item input[type="checkbox"]');
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const item = this.closest('.checklist-item');
+            if (this.checked) {
+                item.classList.add('completed');
+            } else {
+                item.classList.remove('completed');
+            }
+        });
+        
+        // Initialize existing checks
+        if (checkbox.checked) {
+            checkbox.closest('.checklist-item').classList.add('completed');
+        }
+    });
+});
+
+// Auto-save functionality
+let saveTimeout;
+function autoSave() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+        // In a real implementation, this would save a draft
+        console.log('Auto-saving draft...');
+    }, 5000);
+}
+
+// Add auto-save listeners to text areas
+document.querySelectorAll('textarea').forEach(textarea => {
+    textarea.addEventListener('input', autoSave);
+});
+</script>
+{% endblock %}

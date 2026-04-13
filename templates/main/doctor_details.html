@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+
+{% block title %}Healthcare Providers - Elderly Care AI{% endblock %}
+
+{% block content %}
+<div class="doctor-details">
+    <div class="doctor-header">
+        <h1><i class="fas fa-user-md"></i> Healthcare Providers</h1>
+        <p>Manage your healthcare team and medical information</p>
+        <div class="header-actions">
+            <button class="btn btn-primary" onclick="openEditModal()">
+                <i class="fas fa-edit"></i> Update Information
+            </button>
+            <button class="btn btn-outline" onclick="printHealthCard()">
+                <i class="fas fa-print"></i> Print Health Card
+            </button>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% elif category == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="healthcare-grid">
+        <!-- Primary Care Physician -->
+        <div class="provider-card primary-care">
+            <div class="card-header">
+                <div class="provider-icon">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="provider-title">
+                    <h2>Primary Care Physician</h2>
+                    <p>Your main healthcare provider</p>
+                </div>
+            </div>
+            
+            <div class="provider-info">
+                {% if user.doctor_name %}
+                    <div class="info-item">
+                        <label><i class="fas fa-user"></i> Doctor Name:</label>
+                        <span>{{ user.doctor_name }}</span>
+                    </div>
+                    
+                    {% if user.doctor_phone %}
+                        <div class="info-item">
+                            <label><i class="fas fa-phone"></i> Phone:</label>
+                            <span>
+                                <a href="tel:{{ user.doctor_phone }}" class="phone-link">{{ user.doctor_phone }}</a>
+                            </span>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="provider-actions">
+                        <button class="btn btn-sm btn-primary" onclick="callDoctor('{{ user.doctor_phone or '' }}')">
+                            <i class="fas fa-phone"></i> Call
+                        </button>
+                        <button class="btn btn-sm btn-outline" onclick="scheduleAppointment()">
+                            <i class="fas fa-calendar-plus"></i> Schedule
+                        </button>
+                    </div>
+                {% else %}
+                    <div class="empty-provider">
+                        <i class="fas fa-plus-circle"></i>
+                        <p>No primary care physician on file</p>
+                        <button class="btn btn-primary" onclick="openEditModal()">Add Doctor</button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Insurance Information -->
+        <div class="provider-card insurance">
+            <div class="card-header">
+                <div class="provider-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="provider-title">
+                    <h2>Insurance Information</h2>
+                    <p>Your coverage details</p>
+                </div>
+            </div>
+            
+            <div class="provider-info">
+                {% if user.insurance_info %}
+                    <div class="insurance-details">
+                        <div class="insurance-text">{{ user.insurance_info }}</div>
+                        <div class="provider-actions">
+                            <button class="btn btn-sm btn-outline" onclick="viewInsuranceBenefits()">
+                                <i class="fas fa-eye"></i> View Benefits
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="findProviders()">
+                                <i class="fas fa-search"></i> Find Providers
+                            </button>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-provider">
+                        <i class="fas fa-plus-circle"></i>
+                        <p>No insurance information on file</p>
+                        <button class="btn btn-primary" onclick="openEditModal()">Add Insurance</button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Medical Summary -->
+        <div class="provider-card medical-summary">
+            <div class="card-header">
+                <div class="provider-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <div class="provider-title">
+                    <h2>Medical Summary</h2>
+                    <p>Your health overview</p>
+                </div>
+            </div>
+            
+            <div class="medical-overview">
+                <div class="medical-section">
+                    <h3><i class="fas fa-stethoscope"></i> Conditions</h3>
+                    {% if user.medical_conditions %}
+                        <div class="medical-content">{{ user.medical_conditions }}</div>
+                    {% else %}
+                        <div class="empty-medical">No conditions recorded</div>
+                    {% endif %}
+                </div>
+                
+                <div class="medical-section">
+                    <h3><i class="fas fa-pills"></i> Medications</h3>
+                    {% if user.current_medications %}
+                        <div class="medical-content">{{ user.current_medications }}</div>
+                    {% else %}
+                        <div class="empty-medical">No medications recorded</div>
+                    {% endif %}
+                </div>
+                
+                <div class="medical-section">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Allergies</h3>
+                    {% if user.allergies %}
+                        <div class="medical-content allergies">{{ user.allergies }}</div>
+                    {% else %}
+                        <div class="empty-medical">No allergies recorded</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Contacts Section -->
+    <div class="emergency-contacts-section">
+        <div class="section-header">
+            <h2><i class="fas fa-phone-square-alt"></i> Emergency Contacts</h2>
+            <button class="btn btn-outline" onclick="location.href='{{ url_for('main.emergency') }}'">
+                <i class="fas fa-edit"></i> Manage Contacts
+            </button>
+        </div>
+        
+        {% if user.emergency_contacts %}
+            {% set contacts = user.emergency_contacts | from_json %}
+            <div class="contacts-grid">
+                {% for contact in contacts %}
+                    <div class="contact-card">
+                        <div class="contact-header">
+                            <h3>{{ contact.name }}</h3>
+                            <span class="relationship-badge">{{ contact.relationship.title() }}</span>
+                        </div>
+                        <div class="contact-info">
+                            <a href="tel:{{ contact.phone }}" class="phone-link">
+                                <i class="fas fa-phone"></i> {{ contact.phone }}
+                            </a>
+                        </div>
+                        <div class="contact-actions">
+                            <button class="btn btn-sm btn-primary" onclick="callContact('{{ contact.phone }}')">
+                                <i class="fas fa-phone"></i> Call
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="textContact('{{ contact.phone }}')">
+                                <i class="fas fa-sms"></i> Text
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-contacts">
+                <i class="fas fa-user-friends"></i>
+                <p>No emergency contacts on file</p>
+                <button class="btn btn-primary" onclick="location.href='{{ url_for('main.emergency') }}'">
+                    Add Emergency Contacts
+                </button>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions-grid">
+        <div class="action-card">
+            <div class="action-icon">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="action-content">
+                <h3>Schedule Appointment</h3>
+                <p>Book your next medical appointment</p>
+                <button class="btn btn-primary" onclick="scheduleAppointment()">
+                    Schedule Now
+                </button>
+            </div>
+        </div>
+        
+        <div class="action-card">
+            <div class="action-icon">
+                <i class="fas fa-prescription-bottle-alt"></i>
+            </div>
+            <div class="action-content">
+                <h3>Medication Refill</h3>
+                <p>Request prescription refills</p>
+                <button class="btn btn-primary" onclick="requestRefill()">
+                    Request Refill
+                </button>
+            </div>
+        </div>
+        
+        <div class="action-card">
+            <div class="action-icon">
+                <i class="fas fa-file-medical-alt"></i>
+            </div>
+            <div class="action-content">
+                <h3>Medical Records</h3>
+                <p>Access your health records</p>
+                <button class="btn btn-primary" onclick="viewMedicalRecords()">
+                    View Records
+                </button>
+            </div>
+        </div>
+        
+        <div class="action-card">
+            <div class="action-icon">
+                <i class="fas fa-hospital"></i>
+            </div>
+            <div class="action-content">
+                <h3>Find Specialists</h3>
+                <p>Locate healthcare specialists</p>
+                <button class="btn btn-primary" onclick="findSpecialists()">
+                    Find Doctors
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Health Resources -->
+    <div class="health-resources">
+        <h2><i class="fas fa-book-medical"></i> Health Resources</h2>
+        <div class="resources-grid">
+            <a href="#" class="resource-link" onclick="openHealthLibrary()">
+                <i class="fas fa-book"></i>
+                <div class="resource-content">
+                    <h3>Health Library</h3>
+                    <p>Educational resources and articles</p>
+                </div>
+            </a>
+            
+            <a href="#" class="resource-link" onclick="openSymptomChecker()">
+                <i class="fas fa-search"></i>
+                <div class="resource-content">
+                    <h3>Symptom Checker</h3>
+                    <p>Understand your symptoms</p>
+                </div>
+            </a>
+            
+            <a href="#" class="resource-link" onclick="openMedicationGuide()">
+                <i class="fas fa-pills"></i>
+                <div class="resource-content">
+                    <h3>Medication Guide</h3>
+                    <p>Learn about your medications</p>
+                </div>
+            </a>
+            
+            <a href="#" class="resource-link" onclick="openHealthTools()">
+                <i class="fas fa-calculator"></i>
+                <div class="resource-content">
+                    <h3>Health Tools</h3>
+                    <p>BMI, heart rate calculators</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Update Healthcare Information</h2>
+            <span class="close" onclick="closeEditModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="updateForm" action="{{ url_for('main.profile') }}" method="POST">
+                <div class="form-group">
+                    <label for="doctor_name">Primary Doctor Name</label>
+                    <input type="text" id="doctor_name" name="doctor_name" value="{{ user.doctor_name or '' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="doctor_phone">Doctor's Phone</label>
+                    <input type="tel" id="doctor_phone" name="doctor_phone" value="{{ user.doctor_phone or '' }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="insurance_info">Insurance Information</label>
+                    <textarea id="insurance_info" name="insurance_info" rows="3">{{ user.insurance_info or '' }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="medical_conditions">Medical Conditions</label>
+                    <textarea id="medical_conditions" name="medical_conditions" rows="4">{{ user.medical_conditions or '' }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="current_medications">Current Medications</label>
+                    <textarea id="current_medications" name="current_medications" rows="4">{{ user.current_medications or '' }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="allergies">Allergies</label>
+                    <textarea id="allergies" name="allergies" rows="3">{{ user.allergies or '' }}</textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openEditModal() {
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function callDoctor(phone) {
+    if (phone) {
+        window.location.href = `tel:${phone}`;
+    } else {
+        showAlert('No phone number available', 'error');
+    }
+}
+
+function callContact(phone) {
+    window.location.href = `tel:${phone}`;
+}
+
+function textContact(phone) {
+    window.location.href = `sms:${phone}`;
+}
+
+function scheduleAppointment() {
+    showAlert('Appointment scheduling feature coming soon! Please call your doctor directly.', 'info');
+}
+
+function requestRefill() {
+    showAlert('Prescription refill feature coming soon! Please contact your pharmacy directly.', 'info');
+}
+
+function viewMedicalRecords() {
+    showAlert('Medical records feature coming soon! Please contact your healthcare provider.', 'info');
+}
+
+function findSpecialists() {
+    showAlert('Specialist finder feature coming soon! Please consult with your primary care physician.', 'info');
+}
+
+function viewInsuranceBenefits() {
+    showAlert('Insurance benefits feature coming soon! Please check with your insurance provider.', 'info');
+}
+
+function findProviders() {
+    showAlert('Provider finder feature coming soon! Please check your insurance website.', 'info');
+}
+
+function printHealthCard() {
+    window.print();
+}
+
+function openHealthLibrary() {
+    showAlert('Health library feature coming soon!', 'info');
+}
+
+function openSymptomChecker() {
+    showAlert('Symptom checker feature coming soon!', 'info');
+}
+
+function openMedicationGuide() {
+    showAlert('Medication guide feature coming soon!', 'info');
+}
+
+function openHealthTools() {
+    showAlert('Health tools feature coming soon!', 'info');
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type}`;
+    alertDiv.innerHTML = `<i class="fas fa-info-circle"></i>${message}`;
+    
+    const container = document.querySelector('.doctor-details');
+    const header = document.querySelector('.doctor-header');
+    container.insertBefore(alertDiv, header.nextSibling);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('editModal');
+    if (event.target == modal) {
+        closeEditModal();
+    }
+}
+</script>
+{% endblock %}

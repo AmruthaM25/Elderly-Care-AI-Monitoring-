@@ -1,0 +1,463 @@
+{% extends "base.html" %}
+
+{% block title %}AI Recommendations - Elderly Care AI{% endblock %}
+
+{% block content %}
+<div class="ai-recommendations">
+    <div class="recommendations-header">
+        <h1><i class="fas fa-robot"></i> AI Health Recommendations</h1>
+        <p>Personalized suggestions based on your profile and daily logs</p>
+        <div class="header-actions">
+            <button class="btn btn-primary" onclick="refreshRecommendations()">
+                <i class="fas fa-sync-alt"></i> Refresh Recommendations
+            </button>
+            <button class="btn btn-outline" onclick="exportRecommendations()">
+                <i class="fas fa-download"></i> Export PDF
+            </button>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% elif category == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Analysis Summary -->
+    <div class="analysis-summary">
+        <h2><i class="fas fa-chart-bar"></i> Your Health Analysis</h2>
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-icon">
+                    <i class="fas fa-clipboard-list"></i>
+                </div>
+                <div class="summary-content">
+                    <h3>{{ recent_logs|length }}</h3>
+                    <p>Recent logs analyzed</p>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-icon">
+                    <i class="fas fa-bullseye"></i>
+                </div>
+                <div class="summary-content">
+                    <h3>{{ (recommendations.diet|length + recommendations.exercise|length + recommendations.wellness|length + recommendations.medication|length + recommendations.sleep|length) }}</h3>
+                    <p>Personalized recommendations</p>
+                </div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-icon">
+                    <i class="fas fa-user-md"></i>
+                </div>
+                <div class="summary-content">
+                    <h3>{{ user.medical_conditions.split(',')[0].strip() if user.medical_conditions else 'General' }}</h3>
+                    <p>Primary focus area</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations Tabs -->
+    <div class="recommendations-tabs">
+        <div class="tab-navigation">
+            <button class="tab-btn active" data-tab="diet">
+                <i class="fas fa-apple-alt"></i> Diet & Nutrition
+                <span class="badge">{{ recommendations.diet|length }}</span>
+            </button>
+            <button class="tab-btn" data-tab="exercise">
+                <i class="fas fa-dumbbell"></i> Exercise & Fitness
+                <span class="badge">{{ recommendations.exercise|length }}</span>
+            </button>
+            <button class="tab-btn" data-tab="wellness">
+                <i class="fas fa-heart"></i> Wellness & Mental Health
+                <span class="badge">{{ recommendations.wellness|length }}</span>
+            </button>
+            <button class="tab-btn" data-tab="sleep">
+                <i class="fas fa-bed"></i> Sleep & Rest
+                <span class="badge">{{ recommendations.sleep|length }}</span>
+            </button>
+            <button class="tab-btn" data-tab="medication">
+                <i class="fas fa-pills"></i> Medication Management
+                <span class="badge">{{ recommendations.medication|length }}</span>
+            </button>
+        </div>
+
+        <!-- Diet Recommendations Tab -->
+        <div class="tab-content active" data-tab="diet">
+            <div class="tab-header">
+                <h2><i class="fas fa-apple-alt"></i> Diet & Nutrition Recommendations</h2>
+                <p>Personalized dietary suggestions based on your health profile</p>
+            </div>
+            
+            {% if recommendations.diet %}
+                <div class="recommendations-grid">
+                    {% for rec in recommendations.diet %}
+                        <div class="recommendation-card priority-{{ rec.priority }}">
+                            <div class="card-header">
+                                <h3>{{ rec.title }}</h3>
+                                <span class="priority-badge priority-{{ rec.priority }}">
+                                    {{ rec.priority.title() }} Priority
+                                </span>
+                            </div>
+                            <div class="card-content">
+                                <p class="description">{{ rec.description }}</p>
+                                <ul class="details-list">
+                                    {% for detail in rec.details %}
+                                        <li><i class="fas fa-check"></i> {{ detail }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-outline" onclick="addToReminders('{{ rec.title }}', 'diet')">
+                                    <i class="fas fa-bell"></i> Set Reminder
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="markAsImplemented(this)">
+                                    <i class="fas fa-check"></i> Implemented
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-apple-alt"></i>
+                    <p>No specific diet recommendations at this time</p>
+                    <small>Continue logging your daily activities to get personalized suggestions</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Exercise Recommendations Tab -->
+        <div class="tab-content" data-tab="exercise">
+            <div class="tab-header">
+                <h2><i class="fas fa-dumbbell"></i> Exercise & Fitness Recommendations</h2>
+                <p>Safe and effective exercise suggestions tailored to your needs</p>
+            </div>
+            
+            {% if recommendations.exercise %}
+                <div class="recommendations-grid">
+                    {% for rec in recommendations.exercise %}
+                        <div class="recommendation-card priority-{{ rec.priority }}">
+                            <div class="card-header">
+                                <h3>{{ rec.title }}</h3>
+                                <span class="priority-badge priority-{{ rec.priority }}">
+                                    {{ rec.priority.title() }} Priority
+                                </span>
+                            </div>
+                            <div class="card-content">
+                                <p class="description">{{ rec.description }}</p>
+                                <ul class="details-list">
+                                    {% for detail in rec.details %}
+                                        <li><i class="fas fa-check"></i> {{ detail }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-outline" onclick="addToReminders('{{ rec.title }}', 'exercise')">
+                                    <i class="fas fa-bell"></i> Set Reminder
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="markAsImplemented(this)">
+                                    <i class="fas fa-check"></i> Implemented
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-dumbbell"></i>
+                    <p>No specific exercise recommendations at this time</p>
+                    <small>Continue logging your daily activities to get personalized suggestions</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Wellness Recommendations Tab -->
+        <div class="tab-content" data-tab="wellness">
+            <div class="tab-header">
+                <h2><i class="fas fa-heart"></i> Wellness & Mental Health</h2>
+                <p>Suggestions to support your overall well-being and mental health</p>
+            </div>
+            
+            {% if recommendations.wellness %}
+                <div class="recommendations-grid">
+                    {% for rec in recommendations.wellness %}
+                        <div class="recommendation-card priority-{{ rec.priority }}">
+                            <div class="card-header">
+                                <h3>{{ rec.title }}</h3>
+                                <span class="priority-badge priority-{{ rec.priority }}">
+                                    {{ rec.priority.title() }} Priority
+                                </span>
+                            </div>
+                            <div class="card-content">
+                                <p class="description">{{ rec.description }}</p>
+                                <ul class="details-list">
+                                    {% for detail in rec.details %}
+                                        <li><i class="fas fa-check"></i> {{ detail }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-outline" onclick="addToReminders('{{ rec.title }}', 'wellness')">
+                                    <i class="fas fa-bell"></i> Set Reminder
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="markAsImplemented(this)">
+                                    <i class="fas fa-check"></i> Implemented
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-heart"></i>
+                    <p>No specific wellness recommendations at this time</p>
+                    <small>Continue logging your daily activities to get personalized suggestions</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Sleep Recommendations Tab -->
+        <div class="tab-content" data-tab="sleep">
+            <div class="tab-header">
+                <h2><i class="fas fa-bed"></i> Sleep & Rest Recommendations</h2>
+                <p>Tips to improve your sleep quality and rest patterns</p>
+            </div>
+            
+            {% if recommendations.sleep %}
+                <div class="recommendations-grid">
+                    {% for rec in recommendations.sleep %}
+                        <div class="recommendation-card priority-{{ rec.priority }}">
+                            <div class="card-header">
+                                <h3>{{ rec.title }}</h3>
+                                <span class="priority-badge priority-{{ rec.priority }}">
+                                    {{ rec.priority.title() }} Priority
+                                </span>
+                            </div>
+                            <div class="card-content">
+                                <p class="description">{{ rec.description }}</p>
+                                <ul class="details-list">
+                                    {% for detail in rec.details %}
+                                        <li><i class="fas fa-check"></i> {{ detail }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-outline" onclick="addToReminders('{{ rec.title }}', 'sleep')">
+                                    <i class="fas fa-bell"></i> Set Reminder
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="markAsImplemented(this)">
+                                    <i class="fas fa-check"></i> Implemented
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-bed"></i>
+                    <p>No specific sleep recommendations at this time</p>
+                    <small>Continue logging your daily activities to get personalized suggestions</small>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Medication Recommendations Tab -->
+        <div class="tab-content" data-tab="medication">
+            <div class="tab-header">
+                <h2><i class="fas fa-pills"></i> Medication Management</h2>
+                <p>Tips for safely managing your medications and supplements</p>
+            </div>
+            
+            {% if recommendations.medication %}
+                <div class="recommendations-grid">
+                    {% for rec in recommendations.medication %}
+                        <div class="recommendation-card priority-{{ rec.priority }}">
+                            <div class="card-header">
+                                <h3>{{ rec.title }}</h3>
+                                <span class="priority-badge priority-{{ rec.priority }}">
+                                    {{ rec.priority.title() }} Priority
+                                </span>
+                            </div>
+                            <div class="card-content">
+                                <p class="description">{{ rec.description }}</p>
+                                <ul class="details-list">
+                                    {% for detail in rec.details %}
+                                        <li><i class="fas fa-check"></i> {{ detail }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            <div class="card-actions">
+                                <button class="btn btn-sm btn-outline" onclick="addToReminders('{{ rec.title }}', 'medication')">
+                                    <i class="fas fa-bell"></i> Set Reminder
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="markAsImplemented(this)">
+                                    <i class="fas fa-check"></i> Implemented
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-pills"></i>
+                    <p>No specific medication recommendations at this time</p>
+                    <small>Continue logging your daily activities to get personalized suggestions</small>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Implementation Progress -->
+    <div class="implementation-progress">
+        <h2><i class="fas fa-chart-line"></i> Implementation Progress</h2>
+        <div class="progress-stats">
+            <div class="stat">
+                <span class="stat-number" id="implementedCount">0</span>
+                <span class="stat-label">Implemented</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number" id="totalCount">{{ (recommendations.diet|length + recommendations.exercise|length + recommendations.wellness|length + recommendations.medication|length + recommendations.sleep|length) }}</span>
+                <span class="stat-label">Total</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number" id="progressPercent">0%</span>
+                <span class="stat-label">Complete</span>
+            </div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress" id="progressBar" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+        <div class="disclaimer-content">
+            <h3><i class="fas fa-info-circle"></i> Important Disclaimer</h3>
+            <p>These recommendations are AI-generated suggestions based on your profile and should not replace professional medical advice. Always consult with your healthcare provider before making significant changes to your diet, exercise routine, or medication regimen.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tab switching functionality
+document.addEventListener('DOMContentLoaded', function() {
+    initializeTabs();
+    updateProgress();
+});
+
+function initializeTabs() {
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const targetTab = this.getAttribute('data-tab');
+
+            // Remove active class from all tabs and contents
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+
+            // Add active class to clicked tab and corresponding content
+            this.classList.add('active');
+            document.querySelector(`[data-tab="${targetTab}"].tab-content`).classList.add('active');
+        });
+    });
+}
+
+function refreshRecommendations() {
+    const refreshBtn = document.querySelector('button[onclick="refreshRecommendations()"]');
+    const icon = refreshBtn.querySelector('i');
+    
+    // Show loading state
+    icon.classList.add('fa-spin');
+    refreshBtn.disabled = true;
+    
+    fetch('/api/generate_recommendations', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        // Reload the page to show new recommendations
+        window.location.reload();
+    })
+    .catch(error => {
+        console.error('Error refreshing recommendations:', error);
+        showAlert('Failed to refresh recommendations. Please try again.', 'error');
+    })
+    .finally(() => {
+        // Reset loading state
+        icon.classList.remove('fa-spin');
+        refreshBtn.disabled = false;
+    });
+}
+
+function addToReminders(title, category) {
+    // This would typically make an API call to create a reminder
+    showAlert(`Reminder set for "${title}"`, 'success');
+    
+    // Here you would implement the actual reminder creation logic
+    console.log(`Creating reminder for: ${title} in category: ${category}`);
+}
+
+function markAsImplemented(button) {
+    const card = button.closest('.recommendation-card');
+    
+    if (card.classList.contains('implemented')) {
+        // Unmark as implemented
+        card.classList.remove('implemented');
+        button.innerHTML = '<i class="fas fa-check"></i> Implemented';
+        button.classList.remove('btn-success');
+        button.classList.add('btn-primary');
+    } else {
+        // Mark as implemented
+        card.classList.add('implemented');
+        button.innerHTML = '<i class="fas fa-check-double"></i> Done';
+        button.classList.remove('btn-primary');
+        button.classList.add('btn-success');
+    }
+    
+    updateProgress();
+}
+
+function updateProgress() {
+    const totalCards = document.querySelectorAll('.recommendation-card').length;
+    const implementedCards = document.querySelectorAll('.recommendation-card.implemented').length;
+    const percentage = totalCards > 0 ? Math.round((implementedCards / totalCards) * 100) : 0;
+    
+    document.getElementById('implementedCount').textContent = implementedCards;
+    document.getElementById('totalCount').textContent = totalCards;
+    document.getElementById('progressPercent').textContent = percentage + '%';
+    document.getElementById('progressBar').style.width = percentage + '%';
+}
+
+function exportRecommendations() {
+    // This would generate and download a PDF of the recommendations
+    showAlert('PDF export feature coming soon!', 'info');
+}
+
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type}`;
+    alertDiv.innerHTML = `<i class="fas fa-info-circle"></i>${message}`;
+    
+    const container = document.querySelector('.ai-recommendations');
+    const header = document.querySelector('.recommendations-header');
+    container.insertBefore(alertDiv, header.nextSibling);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}
